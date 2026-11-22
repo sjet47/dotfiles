@@ -43,6 +43,12 @@ onboarding = false
 
     # Background notification popup delivery
     show_agent_labels_on_pane_borders = true
+
+    # Agent status indicators: "dots" (color only) or "symbols" (distinct glyph per state).
+    status_indicators = "symbols"
+
+    # Agent panel ordering: "spaces" (grouped by space) or "priority" (attention queue).
+    agent_panel_sort = "spaces"
     [ui.toast]
         # off = disable pop-up notifications
         # herdr = show top-right in-app toasts
@@ -68,10 +74,20 @@ onboarding = false
         # [ui.sound.agents]
         # droid = "off"
     [ui.sidebar.agents]
+        # Row 1 leads with the workspace (grouping key) and the state; colors follow the kitty palette.
         rows = [
-          ["state_icon", "agent", "state_text"],
+          [
+            "state_icon",
+            { token = "workspace", fg = "#57c7ff", bold = true },
+            { token = "state_text", rules = [
+              { starts_with = "blocked", fg = "#ff5c57", bold = true },
+              { starts_with = "working", fg = "#f3f99d" },
+              { starts_with = "done", fg = "#5af78e", bold = true },
+              { starts_with = "idle", dim = true },
+            ] },
+          ],
+          ["agent", "tab"],
           ["terminal_title_stripped"],
-          ["workspace", "tab"],
         ]
 [advanced]
     # Allow launching herdr from inside a herdr-managed pane.
