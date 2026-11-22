@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Code auditor and acceptance reviewer
-model: magpie-openai/group/gpt-6-astra
+model: magpie-openai/agy-cli/gemini-4-neon
 thinking: high
 systemPromptMode: replace
 inheritProjectContext: true

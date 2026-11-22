@@ -1,7 +1,7 @@
 {
   "defaultModel": "group/deepseek-flash",
   "defaultProvider": "magpie-openai",
-  "lastChangelogVersion": "1.1.0",
+  "lastChangelogVersion": "1.6.0",
   "defaultThinkingLevel": "high",
   "defaultTools": [
     "+codemode"
@@ -11,7 +11,6 @@
     "npm:pi-web-access",
     "npm:@aliou/pi-processes",
     "npm:@mrclrchtr/supi-context",
-    "npm:pi-schedule-prompt",
     "https://github.com/sjet47/pi-setup",
     "https://github.com/sjet47/pi-intercom",
     {
@@ -19,17 +18,18 @@
       "skills": [
         "!skills/council-mode"
       ]
-    }
+    },
+    "https://github.com/sjet47/pi-intercom"
   ],
   "enabledModels": [
-    "magpie-anthropic/claude/claude-opus-5-5",
-    "magpie-anthropic/claude/claude-fabel-5-1",
-    "magpie-openai/grok/grok-4.7",
-    "magpie-openai/group/gpt-6-luna",
-    "magpie-openai/group/gpt-6.1-sol",
-    "magpie-openai/group/gpt-6-astra",
     "magpie-openai/group/deepseek-flash",
-    "magpie-openai/grok/grok-4.7-build-fast"
+    "magpie-openai/group/grok-4.7",
+    "magpie-anthropic/claude/claude-fabel-5-2",
+    "magpie-llama/hy-mt2/tencent/Hy-MT2-7B-GGUF:Q8_0",
+    "magpie-anthropic/group/claude-opus-5-5",
+    "magpie-openai/agy-cli/gemini-4-neon",
+    "magpie-openai/agy-cli/gemini-4-carbon",
+    "magpie-openai/agy-cli/gemini-4-hydrogen"
   ],
   "enableInstallTelemetry": false,
   "hideThinkingBlock": true,
@@ -78,5 +78,13 @@
   "fullscreenCopyOnSelect": true,
   "subagents": {
     "disableBuiltins": true
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-schedule-prompt\",\"scope\":\"user\"}": "0.4.1",
+    "{\"source\":\"https://github.com/sjet47/pi-intercom\",\"scope\":\"user\"}": "0.18.1",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.89.2",
+    "{\"source\":\"npm:@aliou/pi-processes\",\"scope\":\"user\"}": "0.13.7",
+    "{\"source\":\"npm:@mrclrchtr/supi-context\",\"scope\":\"user\"}": "13.0.0"
   }
 }
