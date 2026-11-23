@@ -31,4 +31,9 @@ hl.env("INPUT_METHOD", "fcitx")
 
 hl.env("SSH_AUTH_SOCK", os.getenv("XDG_RUNTIME_DIR") .. "/keyring/ssh")
 
+-- vercel board / vb / board skill 默认连本机 board.service,而不是 Vercel 托管的团队看板。
+-- Hyprland 由 start-hyprland 启动、不经 uwsm,environment.d 进不到这里拉起的终端,
+-- 所以和 ELECTRON_OZONE_PLATFORM_HINT 一样两边各写一份(见 environment.d/30-board.conf)。
+hl.env("BOARD_URL", "http://127.0.0.1:4100/api/board")
+
 hl.env("XDG_CONFIG_DIR", os.getenv("HOME") .. "/.config")
