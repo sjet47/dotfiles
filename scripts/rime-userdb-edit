@@ -111,6 +111,10 @@ info "原有 $n_orig 条,保留 $n_left 条,删除 $n_deleted 条,手改 $n_chan
 
 # ---- 2. 停 fcitx5 ----
 if [[ $no_fcitx != 1 ]]; then
+    # 先等 vim 里 :wq 的回车键松开再停 fcitx5。fcitx5 抓着键盘、经虚拟键盘转发按键,
+    # 编辑器退出到这里只有几十毫秒;回车的 release 还没转发 fcitx5 就退了的话,终端
+    # 收不到松开,客户端按键重复会一直刷回车,直到再按任意键。
+    sleep 1
     info "退出 fcitx5"
     fcitx5-remote -e 2>/dev/null || true
     for _ in $(seq 40); do
