@@ -34,6 +34,11 @@ info() { echo ":: $*"; }
 command -v rime_dict_manager >/dev/null || die "找不到 rime_dict_manager(librime 包)"
 [[ -d $user_dir/$dict.userdb ]] || die "没有用户词库 $user_dir/$dict.userdb"
 [[ -f $user_dir/installation.yaml ]] || die "没有 $user_dir/installation.yaml"
+# 末尾在 user_dir 里跑 -b 会按 installation.yaml 的 sync_dir 写快照;指向别处(比如测试用的
+# 副本目录还带着真实路径)就会覆盖掉真实同步快照。
+sync_dir=$(sed -n 's/^sync_dir: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$user_dir/installation.yaml")
+[[ -z $sync_dir || $(realpath -m "$sync_dir") == $(realpath -m "$user_dir/sync") ]] ||
+    die "installation.yaml 的 sync_dir=$sync_dir 不在 $user_dir 下,先删掉这一行"
 
 work=$(mktemp -d -t rime-userdb.XXXXXX)
 trap 'rm -rf "${work:?}"' EXIT
@@ -45,12 +50,13 @@ snapshot() { # $1=输出文件
     tmp=$(mktemp -d -p "$work" snap.XXXXXX)
     cp -r "$user_dir/$dict.userdb" "$tmp/"
     rm -f "$tmp/$dict.userdb/LOCK"
-    cp "$user_dir/installation.yaml" "$tmp/"
+    # librime 1.18 起 fcitx5 启动时会把 sync_dir 绝对路径写进 installation.yaml,
+    # 原样复制的话 -b 会写回真实 sync 目录而不是副本,这里去掉让它落到 $tmp/sync。
+    grep -v '^sync_dir:' "$user_dir/installation.yaml" >"$tmp/installation.yaml" || true
     (cd "$tmp" && rime_dict_manager -b "$dict" >/dev/null 2>&1) || die "导出 $dict 失败"
-    local f
-    f=$(ls "$tmp"/sync/*/"$dict".userdb.txt 2>/dev/null | head -1)
-    [[ -n $f ]] || die "导出 $dict 后没找到快照文件"
-    mv "$f" "$1"
+    local f=("$tmp"/sync/*/"$dict".userdb.txt)
+    [[ -e ${f[0]} ]] || die "导出 $dict 后没找到快照文件"
+    mv "${f[0]}" "$1"
 }
 
 tick_of() { awk -F'\t' '$1=="#@/tick"{print $2; exit}' "$1"; }
