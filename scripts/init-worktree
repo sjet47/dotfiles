@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# 在新建的 git worktree 中补齐被 .gitignore 忽略的本地配置。
+#
+# 用法：
+#   init-worktree.sh [worktree 路径]   # 缺省为当前目录
+#
+# 对 ITEMS 中每一项，以主 worktree 中的同名路径为源：
+#   - 源是符号链接：cp -a 复制链接本身（保持指向不变）
+#   - 源是普通文件或目录：ln -s 链接到主 worktree 中的绝对路径
+#   - 源不存在：跳过
+# 目标已存在（含悬空链接）时跳过，不覆盖；目标的父目录不存在时先创建。
+set -euo pipefail
+
+ITEMS=(
+	.agents
+	.claude
+	.vscode
+	AGENTS.md
+	CLAUDE.md
+)
+
+target=$(cd "${1:-.}" && git rev-parse --show-toplevel)
+# 主 worktree 即 git common dir 的上级目录
+common_dir=$(git -C "$target" rev-parse --path-format=absolute --git-common-dir)
+source=$(dirname "$common_dir")
+
+if [[ "$target" == "$source" ]]; then
+	echo "error: $target 是主 worktree，请在新建的 worktree 中执行" >&2
+	exit 1
+fi
+
+for item in "${ITEMS[@]}"; do
+	src="$source/$item"
+	dst="$target/$item"
+
+	if [[ -e "$dst" || -L "$dst" ]]; then
+		echo "skip   $item(已存在)"
+		continue
+	fi
+
+	if [[ -L "$src" || -e "$src" ]]; then
+		# .agents/skills 这类嵌套项，目标的父目录可能还不存在
+		mkdir -p "$(dirname "$dst")"
+	fi
+
+	if [[ -L "$src" ]]; then
+		cp -a "$src" "$dst"
+		echo "copy   $item -> $(readlink "$dst")"
+	elif [[ -e "$src" ]]; then
+		ln -s "$src" "$dst"
+		echo "link   $item -> $src"
+	else
+		echo "skip   $item(主 worktree 中不存在)"
+	fi
+done
