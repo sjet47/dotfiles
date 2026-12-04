@@ -324,6 +324,8 @@ which -a protoc     # 换成构建报错涉及的工具:protoc / cmake / go / no
 PATH="/usr/bin:$PATH" paru -S --rebuild openvpn3
 ```
 
+（openvpn3 自 OpenSSL 4 起还要再加 `PKG_CONFIG_PATH`，完整命令见坑 20。）
+
 **一个上游包在标准 Arch 环境编译不过，先怀疑本地构建环境被污染，再怀疑上游。**
 本机 PATH 前面常年挂着 5 个这类目录，中招概率不低。
 
@@ -564,4 +566,37 @@ ip route show default          # 同一 dev 出现两条默认路由 = 有两个
 停用 dhcpcd 时注意 `dhcpcd.conf` 里的 `persistent`：它让 dhcpcd 退出时**不撤销**
 自己配的地址和路由，所以 `disable --now` 之后那条 metric 1002 仍会留到下次重启，
 要手动 `ip route del`。
+
+### 20. 系统 OpenSSL 大版本升级后，AUR 包要改链兼容版
+
+2026-12 `openssl` 升到 4.x，`openvpn3` 27.1（以及 27.2）重建时报：
+
+```
+openvpn3-core/openvpn/openssl/pki/x509certinfo.hpp: error: invalid conversion from
+'const X509_NAME*' to 'X509_NAME*'
+openvpn3-core/openvpn/openssl/pki/x509certinfo.hpp: error: invalid use of incomplete type 'const ASN1_INTEGER'
+```
+
+OpenSSL 4 把一批 getter 的返回值改成了 `const`，并把 `ASN1_STRING` 等结构体彻底不透明化，
+上游代码还没跟进。这次跟坑 12 不同，干净 PATH 也编不过，是真的上游不兼容。
+
+官方仓库同时提供 `openssl-3`（3.5 LTS）兼容包，头文件和 `.pc` 放在独立目录，运行时库
+`libssl.so.3` 仍在 `/usr/lib`，所以只需让 meson 的 pkg-config 先找到它，产物不用 rpath：
+
+```bash
+PATH=/usr/bin PKG_CONFIG_PATH=/usr/lib/openssl-3/pkgconfig paru -S --rebuild openvpn3
+grep 'dependency openssl' <构建日志>     # 应为 "found: YES 3.5.x"
+ldd /usr/lib/openvpn3-linux/openvpn3-service-client | grep -E 'libssl|libcrypto'   # 应为 .so.3
+```
+
+两个附带的坑：
+
+- **失败的构建会留下 `src/_builddir`，下次被复用**。meson 缓存了上次探测到的 openssl 4，
+  只加 `PKG_CONFIG_PATH` 重来照样报同样的错。`CleanAfter` 只在安装成功后才清，所以改构建
+  环境重试前先 `rm -rf ~/.cache/paru/clone/openvpn3/src`。
+- **pacman 不知道这条依赖**。PKGBUILD 只把 `openssl` 写成 optdepends，`openssl-3` 在本机是
+  python 等包的依赖顺带装上的；哪天它们不再需要，`openssl-3` 成了孤儿被清掉，openvpn3 又会
+  静默坏掉（症状同坑 11）。所以它显式写进了 `50-apps.txt`。
+
+上游适配 OpenSSL 4 后，去掉 `PKG_CONFIG_PATH` 和清单里的 `openssl-3` 即可。
 
