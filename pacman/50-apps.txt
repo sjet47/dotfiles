@@ -58,10 +58,12 @@ gost            # 通用隧道/端口转发,临时搭链路
 cgproxy-git     # 基于 cgroup2 的透明代理,按进程分流
 frpc            # 内网穿透客户端;wayvnc 跨公网就走它
 tailscale       # 组网 VPN;已装未启用
-openvpn3        # [AUR] OpenVPN 3 客户端。**必须用干净 PATH 构建**:
-                #   PATH="/usr/bin:$PATH" paru -S --rebuild openvpn3
-                #   否则项目里的旧 protoc 会盖住系统版本导致编译失败,见 README 坑 12;
-                #   abseil/protobuf 升级后还需重建,见坑 11
+openvpn3        # [AUR] OpenVPN 3 客户端。**必须用干净 PATH + OpenSSL 3 构建**:
+                #   PATH=/usr/bin PKG_CONFIG_PATH=/usr/lib/openssl-3/pkgconfig paru -S --rebuild openvpn3
+                #   PATH 防项目里的旧 protoc 盖住系统版本,见 README 坑 12;
+                #   PKG_CONFIG_PATH 因为 27.x 不兼容 OpenSSL 4,见坑 20;
+                #   abseil/protobuf/jsoncpp 升级后还需重建,见坑 11
+openssl-3       # openvpn3 运行时链 libssl.so.3,但 PKGBUILD 没声明,必须显式装防被当孤儿清掉
 
 # ── 网络诊断 / 抓包 ─────────────────────────────────────────────────────
 nmap          # 端口扫描/主机发现
