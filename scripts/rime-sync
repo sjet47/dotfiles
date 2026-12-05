@@ -1,0 +1,127 @@
+#!/bin/bash
+# Rime 用户词库多机同步:用 rclone 经网盘交换各机器的同步快照,由 librime 合并。
+#
+# 网盘布局: $RIME_SYNC_REMOTE/<机器名>/<dict>.userdb.txt
+#   每台机器只写自己那一份,读其他机器的。机器名即 installation.yaml 的 installation_id,
+#   本脚本会把它固定成 hostname:默认的 UUID 重装就换,旧 UUID 的快照留在网盘上永不更新,
+#   每次同步都会把本机删掉的词合并回来;hostname 重装不变,第一次 push 就覆盖旧快照。
+#
+# 流程: pull 其他机器的快照 → 停 fcitx5 → [迁移 id] → rime_dict_manager -s → 起 fcitx5 → push 本机快照
+#   -s 先把 sync/*/ 下所有快照合并进本地词库,再把结果导出到 sync/<id>/。
+#   fcitx5 运行时独占 LevelDB 锁,它的 D-Bus 接口(/rime)又没有同步方法,只能停掉离线同步。
+#
+# 合并只增不删:其他机器快照里还有的词,本机删了也会被合并回来,
+# rime-userdb-edit 的删除只对本机有效,要彻底删得在每台机器上都删一遍再各自同步。
+#
+# 退役一台机器:删掉网盘上它的目录即可,其他机器下次 pull 时会删掉本地副本。
+#
+# 用法: rime-sync
+# 环境变量(后三个主要给测试用):
+#   RIME_SYNC_REMOTE  rclone 远端目录,默认 gd:Rime/sync
+#   RIME_SYNC_HOST    本机机器名,默认 uname -n
+#   RIME_USER_DIR     Rime 用户目录,默认 ~/.local/share/fcitx5/rime
+#   RIME_NO_FCITX=1   不停/不起 fcitx5(只在副本目录上测试时用)
+
+set -euo pipefail
+
+remote=${RIME_SYNC_REMOTE:-gd:Rime/sync}
+host=${RIME_SYNC_HOST:-$(uname -n)}
+user_dir=${RIME_USER_DIR:-$HOME/.local/share/fcitx5/rime}
+no_fcitx=${RIME_NO_FCITX:-0}
+sync_dir=$user_dir/sync
+
+die() { echo "rime-sync: $*" >&2; exit 1; }
+info() { echo ":: $*"; }
+
+command -v rclone >/dev/null || die "找不到 rclone"
+command -v rime_dict_manager >/dev/null || die "找不到 rime_dict_manager(librime 包)"
+[[ -f $user_dir/installation.yaml ]] || die "没有 $user_dir/installation.yaml,先启动一次 fcitx5 并切到 Rime"
+[[ $host =~ ^[A-Za-z0-9._-]+$ ]] || die "机器名 '$host' 含特殊字符,用 RIME_SYNC_HOST 指定一个"
+
+yaml_get() { sed -n "s/^$1: *\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$user_dir/installation.yaml"; }
+
+# librime 1.18 起 fcitx5 会把 sync_dir 绝对路径写进 installation.yaml;指向别处的话
+# -s 读写的就不是下面 rclone 操作的目录。
+cfg_sync_dir=$(yaml_get sync_dir)
+[[ -z $cfg_sync_dir || $(realpath -m "$cfg_sync_dir") == $(realpath -m "$sync_dir") ]] ||
+    die "installation.yaml 的 sync_dir=$cfg_sync_dir 不在 $user_dir 下,先删掉这一行"
+
+# ---- 1. pull ----
+# 用 sync 而不是 copy:网盘上删掉的机器目录,本地副本也跟着删,否则退役机器的快照会一直被合并。
+# 本机目录被过滤掉,不会被删也不会被网盘上的旧版本覆盖。
+mkdir -p "$sync_dir"
+# 先探测远端目录:不存在时 rclone sync 会重试三遍刷一屏报错。退出码 3 = directory not found。
+rc=0
+rclone lsf --max-depth 1 "$remote" >/dev/null 2>&1 || rc=$?
+case $rc in
+    0)
+        info "拉取其他机器的快照 $remote → $sync_dir"
+        rclone sync "$remote" "$sync_dir" \
+            --filter "- /$host/**" --filter "+ /*/*.userdb.txt" --filter "- **" ||
+            die "rclone 拉取失败,词库未改动"
+        ;;
+    3) info "网盘上还没有 $remote(第一台机器),跳过拉取" ;;
+    *) die "访问 $remote 失败(rclone 退出码 $rc),词库未改动" ;;
+esac
+
+# ---- 2. 停 fcitx5 ----
+fcitx_stopped=0
+start_fcitx() {
+    ((fcitx_stopped)) || return 0
+    info "启动 fcitx5"
+    # 与 config/hypr/modules/autostart.lua 保持一致:候选框要 1.5 倍缩放
+    uwsm-app -- env QT_SCALE_FACTOR=1.5 fcitx5 -d >/dev/null 2>&1
+    fcitx_stopped=0
+}
+# 中途出错也要把 fcitx5 拉起来,不然整个会话没输入法
+trap start_fcitx EXIT
+
+if [[ $no_fcitx != 1 ]] && pgrep -x fcitx5 >/dev/null; then
+    info "退出 fcitx5"
+    fcitx_stopped=1
+    fcitx5-remote -e 2>/dev/null || true
+    for _ in $(seq 40); do
+        pgrep -x fcitx5 >/dev/null || break
+        sleep 0.25
+    done
+    pgrep -x fcitx5 >/dev/null && die "fcitx5 10 秒内没退出,放弃,词库未改动"
+fi
+
+# ---- 3. installation_id 迁移成机器名 ----
+# 必须在 fcitx5 停掉时改:运行中的 fcitx5 内存里还是旧 id,托盘点「同步」会写回旧目录。
+old_id=$(yaml_get installation_id)
+if [[ $old_id != "$host" ]]; then
+    info "installation_id: $old_id → $host"
+    if grep -q '^installation_id:' "$user_dir/installation.yaml"; then
+        sed -i "s/^installation_id:.*/installation_id: \"$host\"/" "$user_dir/installation.yaml"
+    else
+        echo "installation_id: \"$host\"" >>"$user_dir/installation.yaml"
+    fi
+    # 旧 id 目录是本机词库以前的导出,内容已经都在本地词库里,下面 -s 会在新目录重新导出
+    [[ -n $old_id && -d $sync_dir/$old_id ]] && rm -rf "${sync_dir:?}/$old_id"
+fi
+
+# ---- 4. 合并 ----
+# -s 只同步本地已有的词库;新机器还没有 <dict>.userdb 时它什么都不做,
+# 所以先拿一份快照恢复出词库,再交给 -s 合并其余的。
+shopt -s nullglob
+for snap in "$sync_dir"/*/*.userdb.txt; do
+    dict=$(awk -F'\t' '$1=="#@/db_name"{print $2; exit}' "$snap")
+    [[ -n $dict && ! -d $user_dir/$dict.userdb ]] || continue
+    info "本地没有 $dict 词库,从 $(basename "$(dirname "$snap")") 的快照初始化"
+    (cd "$user_dir" && rime_dict_manager -r "$snap" >/dev/null 2>&1) || die "初始化 $dict 失败"
+done
+shopt -u nullglob
+
+info "合并快照"
+(cd "$user_dir" && rime_dict_manager -s >/dev/null 2>&1) || die "rime_dict_manager -s 失败"
+
+# ---- 5. 起 fcitx5 ----
+start_fcitx
+
+# ---- 6. push ----
+# 用 copy:本机某个词库的快照不见了也不去删网盘上的,宁可多合并不丢词
+info "推送本机快照 → $remote/$host"
+rclone copy "$sync_dir/$host" "$remote/$host" --filter "+ /*.userdb.txt" --filter "- **" ||
+    die "rclone 推送失败,本地已合并完成,下次再跑会重新推送"
+info "完成"
