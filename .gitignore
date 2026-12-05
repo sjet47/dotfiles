@@ -30,6 +30,9 @@ config/herdr/herdr.sock.agent
 !config/sddm/
 !config/environment.d/
 !config/environment.d/
+!config/fcitx5/
+config/fcitx5/*
+!config/fcitx5/profile
 !config/git/
 !pi-agent/agents
 !pi-agent/prompts
