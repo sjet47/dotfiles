@@ -1,7 +1,7 @@
 {
   "defaultModel": "group/deepseek-flash",
   "defaultProvider": "magpie-openai",
-  "lastChangelogVersion": "1.6.0",
+  "lastChangelogVersion": "1.8.0",
   "defaultThinkingLevel": "high",
   "defaultTools": [
     "+codemode"
@@ -24,12 +24,11 @@
   "enabledModels": [
     "magpie-openai/group/deepseek-flash",
     "magpie-openai/group/grok-4.7",
-    "magpie-anthropic/claude/claude-fabel-5-2",
     "magpie-llama/hy-mt2/tencent/Hy-MT2-7B-GGUF:Q8_0",
     "magpie-anthropic/group/claude-opus-5-5",
-    "magpie-openai/agy-cli/gemini-4-neon",
-    "magpie-openai/agy-cli/gemini-4-carbon",
-    "magpie-openai/agy-cli/gemini-4-hydrogen"
+    "magpie-openai/group/gemini-4-neon",
+    "magpie-openai/group/gemini-4-carbon",
+    "magpie-anthropic/group/claude-fabel-5-2"
   ],
   "enableInstallTelemetry": false,
   "hideThinkingBlock": true,
@@ -64,7 +63,6 @@
   "images": {
     "autoResize": false
   },
-  "showCacheMissNotices": false,
   "tuiMode": "fullscreen",
   "fullscreenScrollbar": "always",
   "fullscreenExitOutput": "resume-hint",
@@ -83,8 +81,14 @@
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:pi-schedule-prompt\",\"scope\":\"user\"}": "0.4.1",
     "{\"source\":\"https://github.com/sjet47/pi-intercom\",\"scope\":\"user\"}": "0.18.1",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.89.2",
-    "{\"source\":\"npm:@aliou/pi-processes\",\"scope\":\"user\"}": "0.13.7",
-    "{\"source\":\"npm:@mrclrchtr/supi-context\",\"scope\":\"user\"}": "13.0.0"
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:@aliou/pi-processes\",\"scope\":\"user\"}": "0.14.0",
+    "{\"source\":\"npm:@mrclrchtr/supi-context\",\"scope\":\"user\"}": "19.0.0"
+  },
+  "notices": {
+    "cacheMisses": false,
+    "cacheWarming": false,
+    "compactionCosts": false,
+    "reasoningDrops": false
   }
 }
