@@ -25,6 +25,12 @@ export GPG_TTY=$(tty)
 PATH="$HOME/.local/bin:$PATH"
 PATH="$PATH:$DOTFILE_DIR/scripts"
 
+# lazygit: herdr claims to be Ghostty but can't draw its branch drawing
+# symbols, so force the classic commit graph there (config/lazygit/herdr.yml)
+if [[ -n "$HC_TERMINAL_ID" ]]; then
+    export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/herdr.yml"
+fi
+
 ###########################################################
 #                    Zsh Configuration                    #
 ###########################################################

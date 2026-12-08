@@ -1,0 +1,7 @@
+# Merged on top of config.yml inside herdr terminals (see zshrc).
+# herdr reports itself as Ghostty (TERM_PROGRAM=ghostty), so lazygit's
+# commitGraphStyle=auto picks the kitty/Ghostty branch drawing symbols
+# (Private Use Area U+F5D0..U+F60D). herdr-app's renderer doesn't draw them
+# and no font has them, so the graph shows tofu. Use box drawing instead.
+gui:
+  commitGraphStyle: classic
