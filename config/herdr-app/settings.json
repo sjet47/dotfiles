@@ -1,0 +1,27 @@
+{
+  "zoom": 1,
+  "sounds": {
+    "enabled": true
+  },
+  "minimum_contrast": 1,
+  "font": "Maple Mono NF CN",
+  "font_size": 13.33,
+  "theme": "kitty",
+  "terminal_padding": [
+    3,
+    3
+  ],
+  "terminal_opacity": 0.92,
+  "layouts": {
+    "main": {
+      "pane_gaps": "off"
+    },
+    "my-main": {
+      "pane_gaps": "off"
+    }
+  },
+  "telemetry": false,
+  "worktrees": {
+    "directory": "~/heybox/repo/worktree"
+  }
+}
