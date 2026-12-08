@@ -295,7 +295,10 @@ export class AgentList {
     const rest = top.filter(item => !item.agent.pinned);
 
     const ordered = [...pinned, ...rest];
-    setAgentOrder(ordered.map(({ agent }) => agent.address));
+    // Navigation follows the rows as drawn: a helper that is itself an agent (it has a pane)
+    // comes right after its parent row instead of trailing the list in model order.
+    setAgentOrder([...new Set(ordered.flatMap(({ agent }) => [agent.address,
+      ...(rail ? [] : helpers.get(agent.address).map(k => k.terminal.address).filter(address => listed.has(address)))]))]);
     // A fixed cell centered in the rail: the rail is wider where window buttons sit above it.
     if (rail) return ordered.map(({ agent: a }, i) => h_flex().flex_none().justify_center().child(h_flex().id(`agent-${a.address}`).w(36).h(26).px(1).gap(3)
       .rounded(6).flex_none().items_center().when(a.focused, el => el.bg(t.selected)).hover(s => s.bg(t.hover))
