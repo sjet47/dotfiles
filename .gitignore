@@ -33,6 +33,20 @@ config/herdr/herdr.sock.agent
 !config/fcitx5/
 config/fcitx5/*
 !config/fcitx5/profile
+# herdr-app:只收自己写的配置和 clone 出的 layout/mod;
+# 官方自带的 layout/mod 每次启动都会被覆盖，其余是运行时状态
+!config/herdr-app/
+config/herdr-app/*
+!config/herdr-app/settings.json
+!config/herdr-app/keys.json
+!config/herdr-app/layouts/
+config/herdr-app/layouts/*
+!config/herdr-app/layouts/my-main.json
+!config/herdr-app/mods/
+config/herdr-app/mods/*
+!config/herdr-app/mods/my-tabs/
+!config/herdr-app/mods/my-side/
+config/herdr-app/mods/*/gpui-kit.d.ts
 !config/git/
 !pi-agent/agents
 !pi-agent/prompts
