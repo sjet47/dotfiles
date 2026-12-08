@@ -6,6 +6,10 @@ import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrd
 
 const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
 const urgency = status => rank[status] ?? 0;
+// List order (my-side): idle above working, so finished-and-waiting agents surface before busy ones.
+// `urgency` still decides which helper status bubbles up to its parent row.
+const listRank = { blocked: 4, done: 3, idle: 2, working: 1 };
+const listOrder = status => listRank[status ?? "idle"] ?? 0;
 const sections = { blocked: "Needs you", done: "Done", working: "Working", idle: "Idle" };
 export const groupedBySpace = () => shared("agents.sort") === "grouped";
 
@@ -284,7 +288,7 @@ export class AgentList {
     this.track(list, now);
     const top = list.filter(a => rail || a.pinned || !nested.has(a.address)).map(a => ({ agent: a, state: status(a) }));
     const byPriority = !groupedBySpace();
-    if (byPriority) top.sort((a, b) => urgency(b.state) - urgency(a.state)
+    if (byPriority) top.sort((a, b) => listOrder(b.state) - listOrder(a.state)
       || this.changed[b.agent.address].at - this.changed[a.agent.address].at
       || b.agent.seq - a.agent.seq);
     const pinned = top.filter(item => item.agent.pinned);
