@@ -37,7 +37,7 @@ import {
 /** How often the focused target is re-read (no I/O: Herdr's live data). */
 const TICK_MS = 2_000;
 /** How long a fetched request stays fresh before being re-queried. */
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 30_000;
 /** Backoff after a failure (missing CLI, auth loss, network) or no forge. */
 const RETRY_MS = 5 * 60_000;
 const GIT_TIMEOUT_MS = 5_000;
