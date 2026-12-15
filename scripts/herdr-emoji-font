@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+"""给 herdr-app 生成一份能画出来的 Apple 彩色 emoji 字体。
+
+herdr-app 只把 PostScript 名恰好是 NotoColorEmoji 的 CBDT 字体当彩色 emoji,其他
+(包括 ttf-apple-emoji)一律画成空白:https://github.com/herdrdev/herdr-app/issues/559
+这里改名后放进 herdr-app 自己的字体目录,只有它会加载,系统字体不受影响。
+
+依赖 python-fonttools。ttf-apple-emoji 升级后重跑一次,再重开 herdr-app 窗口。上游修好后删掉产物和本脚本。
+"""
+
+import os
+from pathlib import Path
+
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables._f_v_a_r import Axis
+
+SRC = Path("/usr/share/fonts/apple-color-emoji/apple-color-emoji.ttf")
+HOME = Path(os.environ.get("HERDR_APP_HOME") or Path.home() / ".config/herdr-app")
+DST = HOME / "fonts/apple-as-noto-color-emoji.ttf"
+# 字体会整份读进内存,只留两档位图:40 够终端和侧边栏用,96 给放大的场景
+STRIKES = (40, 96)
+
+font = TTFont(SRC, lazy=True, recalcBBoxes=False, recalcTimestamp=False)
+
+names = {1: "Noto Color Emoji", 4: "Noto Color Emoji", 6: "NotoColorEmoji"}
+for record in font["name"].names:
+    if record.nameID in names:
+        record.string = names[record.nameID]
+
+# 终端字重是 500,字体回退只收字重相符或带 wght 轴的字体,而原字体只有 400。
+# 加一个空的 wght 轴,让它在任何字重下都能被选中
+axis = Axis()
+axis.axisTag = "wght"
+axis.minValue, axis.defaultValue, axis.maxValue = 100, 400, 900
+axis.axisNameID = font["name"].addMultilingualName({"en": "Weight"}, ttFont=font)
+font["fvar"] = newTable("fvar")
+font["fvar"].axes, font["fvar"].instances = [axis], []
+
+cblc, cbdt = font["CBLC"], font["CBDT"]
+keep = [i for i, s in enumerate(cblc.strikes) if s.bitmapSizeTable.ppemY in STRIKES]
+if len(keep) != len(STRIKES):
+    raise SystemExit(f"{SRC} 里没有预期的位图尺寸 {STRIKES},检查字体是否换了格式")
+cblc.strikes = [cblc.strikes[i] for i in keep]
+cbdt.strikeData = [cbdt.strikeData[i] for i in keep]
+
+DST.parent.mkdir(parents=True, exist_ok=True)
+tmp = DST.with_suffix(".tmp")
+font.save(tmp, reorderTables=None)
+tmp.replace(DST)
+print(f"{DST} ({DST.stat().st_size >> 20} MiB),重开 herdr-app 窗口后生效")
