@@ -5,14 +5,14 @@
 #   init-worktree [worktree 路径]        # 首次初始化，缺省为当前目录
 #   init-worktree sync [worktree 路径]   # 覆盖更新，让目标与主 worktree 保持一致
 #
-# 对 ITEMS 中每一项，以主 worktree 中的同名路径为源：
-#   - 源是符号链接：cp -a 复制链接本身（保持指向不变）
-#   - 源是普通文件或目录：ln -s 链接到主 worktree 中的绝对路径
+# 对 ITEMS 中每一项，用 cp -a 从主 worktree 的同名路径复制，之后两边各自独立：
+#   - 符号链接（含目录内的）复制链接本身，指向不变；相对链接因此在目标内解析
+#   - .claude/worktrees 不复制：里面是其他 worktree，目标自身也可能在其中
 #   - 源不存在：跳过（sync 也不删除目标）
 #
 # 默认模式：目标已存在（含悬空链接）时跳过，不覆盖；目标的父目录不存在时先创建。
 # sync 模式：结果等同于在全新 worktree 上首次执行——已存在的目标直接删除后重建
-# （不做备份）；目标路径下有 git 跟踪的文件时跳过，与首次执行时「已存在」一致。
+# （不做备份，目标中的本地修改会丢失）；目标路径下有 git 跟踪的文件时跳过，与首次执行时「已存在」一致。
 set -euo pipefail
 
 ITEMS=(
@@ -39,12 +39,13 @@ if [[ "$target" == "$source" ]]; then
 	exit 1
 fi
 
-# 目标符号链接应有的指向：源是链接时沿用其指向，否则指向源本身
-expected_link() {
-	if [[ -L "$1" ]]; then
-		readlink "$1"
+copy_item() {
+	local item=$1 src=$2 dst=$3
+	if [[ "$item" == .claude && -d "$src" && ! -L "$src" ]]; then
+		mkdir "$dst"
+		find "$src" -mindepth 1 -maxdepth 1 ! -name worktrees -exec cp -a -t "$dst" {} +
 	else
-		printf '%s\n' "$1"
+		cp -a "$src" "$dst"
 	fi
 }
 
@@ -66,21 +67,16 @@ for item in "${ITEMS[@]}"; do
 			echo "skip   $item(含 git 跟踪的文件)"
 			continue
 		fi
-		if [[ -L "$dst" && "$(readlink "$dst")" == "$(expected_link "$src")" ]]; then
-			echo "ok     $item"
-			continue
-		fi
 		rm -rf "${dst:?}"
 	fi
 
 	# .agents/skills 这类嵌套项，目标的父目录可能还不存在
 	mkdir -p "$(dirname "$dst")"
 
-	if [[ -L "$src" ]]; then
-		cp -a "$src" "$dst"
+	copy_item "$item" "$src" "$dst"
+	if [[ -L "$dst" ]]; then
 		echo "copy   $item -> $(readlink "$dst")"
 	else
-		ln -s "$src" "$dst"
-		echo "link   $item -> $src"
+		echo "copy   $item"
 	fi
 done
