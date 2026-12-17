@@ -198,7 +198,9 @@ Scope {
                 anchors { top: true; bottom: true; left: true; right: true }
 
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "quickshell-calibrate"
+                // hypruse 按 namespace 认覆盖层,launcher 开头的才算"会接走指针输入",
+                // 否则它会按底下的窗口拦截点击
+                WlrLayershell.namespace: "launcher-calibrate"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
                 Rectangle { anchors.fill: parent; color: "#000000"; opacity: 0.8 }
