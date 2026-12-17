@@ -78,6 +78,23 @@ function link_rime_config() {
     echo
 }
 
+# 自己写的 agent skill。pi 直接读 ~/.agents/skills,Claude Code 只读 ~/.claude/skills,所以链两处。
+# 这两个目录里还有别处装来的 skill,只能逐个链接。
+function link_skills() {
+    info "link agent skills"
+    for src in "$HOME"/dotfiles/skills/*/; do
+        src="${src%/}"
+        for dst_dir in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+            local dst="$dst_dir/$(basename "$src")"
+            info "make symbol link $src -> $dst" 3
+            mkdir -p "$dst_dir"
+            ln -sfn "$src" "$dst"
+        done
+    done
+    ok "link agent skills"
+    echo
+}
+
 function mkdir_home() {
     info "make directory $HOME/$1" 3
     mkdir -p -v "$HOME/$1"
@@ -119,6 +136,7 @@ function main() {
     link_desktop_entries
     link_icons
     link_rime_config
+    link_skills
 
     # local profile
     touch "$HOME/.profile"

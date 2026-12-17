@@ -13,6 +13,8 @@ Arch Linux + Hyprland 的个人配置仓库。
 
 两条都不需要交互，直接把 PNG 路径打到 stdout，Read 该路径即可查看图片。加了 `save` 就不会碰剪贴板、不弹通知，也不会打断用户手上正在进行的框选。
 
+要点击、拖动、按键，或截指定的某块屏，用 skill `hypr-desktop`（源文件 `skills/hypr-desktop/SKILL.md`，基于 `hypruse`）。
+
 几点注意：
 
 - waybar、通知卡片、OSD 都属于 layer-shell surface，不是窗口，只有 `fullscreen` 能截到。
