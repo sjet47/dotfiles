@@ -79,7 +79,8 @@ Scope {
             visible: power.rendered
 
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell-power"
+            // 用 hypruse 认识的名字(见 calibrate/Calibrate.qml 同处注释),它专指会话菜单
+            WlrLayershell.namespace: "quickshell:session"
             // 电源菜单必须能吃键盘(Esc / 字母快捷键 / 方向键),这是它和 OSD、通知
             // 最大的不同 —— 那两个都是 keyboardFocus: None。
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive

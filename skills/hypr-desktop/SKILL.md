@@ -30,10 +30,13 @@ description: >
 
 ## 鼠标与键盘
 
-- 用户就坐在这台机器前,鼠标键盘是共用的:操作前说一声,记下 `hyprctl cursorpos`,结束后移回去。
-- 默认是后台模式:落点下面的**窗口**不是当前焦点窗口时,`pointer` 会拒绝(退出码 3)。它按窗口判断,
-  不看盖在上面的 quickshell 覆盖层,所以在非焦点屏的覆盖层上操作也会被拒。确认覆盖层开着、用户也
-  知情时加 `--foreground`。真落在用户别的窗口上时不要加。
+- 用户就坐在这台机器前,鼠标键盘是共用的:操作前说一声,记下 `hyprctl cursorpos` 和
+  `hyprctl activewindow`,结束后移回光标,并确认焦点也回到了原窗口(在别的屏操作过时,焦点可能暂时跑掉)。
+- 默认是后台模式:落点不在当前焦点窗口上时,`pointer` 会拒绝(退出码 3)。盖在上面的覆盖层只有
+  namespace 在 hypruse 的内置名单里才会被认出来(`hypruse desktop` 里 layer 行的 `kind` 是
+  `launcher` 而不是 `unknown`),认出来就放行。自己写的全屏交互覆盖层,namespace 用 `launcher-` 开头;
+  校准(`launcher-calibrate`)和电源菜单(`quickshell:session`)已经这样命名。
+- 不要为了绕过拒绝加 `--foreground`:它连保护一起关掉,覆盖层没开时会点到用户的窗口上。
 - `pointer drag` 成功只代表事件发出去了,要用 `state` 之类另行确认效果。
 - 需要分步的拖动用 `hypruse sequence` 里的 `down` / `move` / `up`。
 - 独占键盘的覆盖层(校准、电源菜单)用不带 `--window` 的 `hypruse keyboard key` 就能收到按键。
