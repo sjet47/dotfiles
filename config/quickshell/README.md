@@ -10,7 +10,8 @@
 | `osd/Power.qml` | 电源菜单（替代 wlogout） | `power` |
 | `screensaver/Screensaver.qml` | matrix 雨屏保（仅手动开启） | `saver` |
 | `screensaver/MatrixRain.qml` | 雨的画面本体，不管什么时候该出现 | — |
-| `local/Local.qml` | 本机配置（不入库，模板 `local/Local.example.qml`）：通知钉在哪块屏 | — |
+| `calibrate/Calibrate.qml` | 拖十字校准多屏坐标，几何计算在同目录 `align.js` | `calib` |
+| `local/Local.qml` | 本机配置（不入库，模板 `local/Local.example.qml`）：通知钉在哪块屏、校准以哪块屏为基准 | — |
 
 `osd/` 放的是转瞬即逝的屏上覆盖层。`screensaver/` 是常驻但平时零成本的组件——不下雨时
 整棵对象树都不存在（`LazyLoader`）。将来做真·常驻组件（比如 waybar 的替代）再另开目录。
@@ -21,7 +22,7 @@
 
 ## 本机配置
 
-机器相关的值(目前只有通知钉在哪块屏)不写死在 QML 里,放 `local/Local.qml`,和 hypr 的
+机器相关的值(通知钉在哪块屏、校准的基准屏)不写死在 QML 里,放 `local/Local.qml`,和 hypr 的
 `local/init.lua` 一个思路:除模板 `local/Local.example.qml` 外整个目录 gitignore。入口用
 `Loader` 按路径加载而不是 `import "local"` —— import 缺文件会让整个 shell 起不来,Loader
 只报一条 warning、`item` 为 null,各项回落到默认值。热重载只盯 import 链,Loader 加载的文件
@@ -40,6 +41,10 @@ qs ipc call power toggle             # 电源菜单,绑在 SUPER + ALT + M
 qs ipc call power open / hide
 qs ipc call saver preview            # 下雨,绑在 SUPER + ALT + S
 qs ipc call saver dismiss            # 收起
+qs ipc call calib begin              # 校准多屏坐标,绑在 SUPER + ALT + D
+qs ipc call calib cancel             # 放弃
+qs ipc call calib state              # 待应用的坐标 JSON
+qs ipc call calib drag DP-2 10 0     # 等价于鼠标把 DP-2 的十字右拖 10
 ```
 
 waybar 的 `custom/notifications` 模块经 `waybar/scripts/notifications.sh` 调用后三个。
@@ -49,6 +54,18 @@ waybar 的 `custom/notifications` 模块经 `waybar/scripts/notifications.sh` �
 应用自动增益之类的后台行为，跟着弹会很吵，而 `XF86AudioMicMute` 绑的本来就是 set-mute。
 
 亮度没有便宜的读取方式（DDC 的 `getvcp` 一次 ~200ms），所以由 `brightness.sh` 维护缓存后推过来。
+
+## 多屏坐标校准
+
+每块屏画一个贯穿全屏的十字，相邻两屏共用一条同色线；把线拖到跨屏连成一条直线，逻辑坐标就和
+物理摆放对上了。确认后由 `hypr/scripts/monitor-position.py` 立即生效并写回 `hypr/local/init.lua`。
+
+- **线和屏幕反向移动**：线往下拖 10，屏幕的 y 减 10。
+- **可拖方向由当前坐标现算**：左右相邻只能上下拖，上下相邻只能左右拖，夹角里二选一。挪开后
+  另一侧不再相邻，自然只剩一个方向；挪回夹角又恢复。不允许拖出重叠，也不允许拖到整体断开。
+- **基准屏**（`Local.qml` 的 `anchorMonitor`）的十字用来选对齐点。像素密度不同的两块屏只能对准
+  一个点，离它越远偏差越大；某块屏被邻屏挡住、拖不到位时，也可以换个对齐点。
+- **应用前整体平移回原点**：对齐是相对的，外框左上角最后总落在 (0, 0)，所以基准屏的坐标也会变。
 
 ## 电源菜单
 

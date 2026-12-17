@@ -11,6 +11,8 @@ local mod  = vars.mainMod
 
 hl.bind(mod .. " + ALT + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mod .. " + ALT + S", hl.dsp.exec_cmd("qs ipc call saver preview"))
+-- 拖十字校准多屏坐标(config/quickshell/calibrate/Calibrate.qml)
+hl.bind(mod .. " + ALT + D", hl.dsp.exec_cmd("qs ipc call calib begin"))
 -- 电源菜单:wlogout → quickshell(config/quickshell/osd/Power.qml)
 hl.bind(mod .. " + ALT + M", hl.dsp.exec_cmd("qs ipc call power toggle"))
 -- 电源键短按也走电源菜单。HHKB 的 Fn + 左上角发的就是 KEY_POWER;logind 那边用
