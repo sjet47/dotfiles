@@ -11,4 +11,7 @@ QtObject {
     // 通知固定显示的屏幕,写 hyprctl monitors 里的 name。
     // 空串 = 跟焦点屏走;指定的屏不在(拔了、改名)时也回退到焦点屏。
     property string notifMonitor: ""
+
+    // 校准多屏位置时坐标固定不动的那块屏,一般写主屏。空串 = 取 hyprctl monitors 的第一块。
+    property string anchorMonitor: ""
 }

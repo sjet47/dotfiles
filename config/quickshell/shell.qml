@@ -11,6 +11,7 @@
 //
 // 另有常驻但平时不占资源的:
 //   screensaver/           手动开启的 matrix 雨屏保      IPC target: saver
+//   calibrate/             拖十字校准多屏坐标            IPC target: calib
 //
 // 子目录不会被 quickshell 当成独立配置(default 配置存在时它不扫子目录),
 // 这里是靠 QML 的目录导入把里面的组件拿进来。
@@ -23,6 +24,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "osd"
 import "screensaver"
+import "calibrate"
 
 ShellRoot {
     id: root
@@ -72,4 +74,6 @@ ShellRoot {
     // (已实测:雨铺满时 notify-send 一条,卡片正常压在雨上)。这正是想要的:屏保期间来消息
     // 仍看得见。真要让雨盖住通知,得去调 Notifications 的层级,挪这行没用。
     Screensaver {}
+
+    Calibrate { anchorMonitor: root.local?.anchorMonitor ?? "" }
 }
