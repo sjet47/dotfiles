@@ -93,10 +93,10 @@ hl.window_rule({
   float = true,
 })
 
--- 飞书:会话记录(Wayland 原生,class 为空,靠 title 区分)
+-- 飞书:会话记录(Wayland 原生,class 为 feishu,靠 title 区分)
 hl.window_rule({
   name  = "float-feishu-chat-history",
-  match = { class = "^$", title = ".*会话记录$" },
+  match = { class = "^feishu$", title = ".*会话记录$" },
   float = true,
 })
 
