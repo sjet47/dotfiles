@@ -1,34 +1,26 @@
 {
   "defaultModel": "group/deepseek-flash",
   "defaultProvider": "magpie-openai",
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.12.0",
   "defaultThinkingLevel": "high",
   "defaultTools": [
     "+codemode"
   ],
   "packages": [
     "npm:@juicesharp/rpiv-ask-user-question",
-    "npm:pi-web-access",
     "npm:@aliou/pi-processes",
     "npm:@mrclrchtr/supi-context",
-    "https://github.com/sjet47/pi-setup",
+    "https://github.com/sjet47/pi-ui",
+    "https://github.com/sjet47/pi-utils",
     "https://github.com/sjet47/pi-intercom",
-    {
-      "source": "npm:pi-subagents",
-      "skills": [
-        "!skills/council-mode"
-      ]
-    },
-    "https://github.com/sjet47/pi-intercom"
+    "git:github.com/sjet47/agent-mem"
   ],
   "enabledModels": [
     "magpie-openai/group/deepseek-flash",
-    "magpie-openai/group/grok-4.7",
-    "magpie-llama/hy-mt2/tencent/Hy-MT2-7B-GGUF:Q8_0",
-    "magpie-anthropic/group/claude-opus-5-5",
-    "magpie-openai/group/gemini-4-neon",
-    "magpie-openai/group/gemini-4-carbon",
-    "magpie-anthropic/group/claude-fabel-5-2"
+    "magpie-openai/group/gpt-astra-6.3",
+    "google-ai-ultra/gemini-helium",
+    "google-ai-ultra/gemini-4-neon",
+    "google-ai-ultra/gemini-4-carbon"
   ],
   "enableInstallTelemetry": false,
   "hideThinkingBlock": true,
@@ -78,17 +70,18 @@
     "disableBuiltins": true
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
     "{\"source\":\"npm:pi-schedule-prompt\",\"scope\":\"user\"}": "0.4.1",
     "{\"source\":\"https://github.com/sjet47/pi-intercom\",\"scope\":\"user\"}": "0.18.1",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:@aliou/pi-processes\",\"scope\":\"user\"}": "0.14.0",
-    "{\"source\":\"npm:@mrclrchtr/supi-context\",\"scope\":\"user\"}": "19.0.0"
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0",
+    "{\"source\":\"npm:@aliou/pi-processes\",\"scope\":\"user\"}": "0.15.0",
+    "{\"source\":\"npm:@mrclrchtr/supi-context\",\"scope\":\"user\"}": "21.0.0"
   },
   "notices": {
     "cacheMisses": false,
     "cacheWarming": false,
     "compactionCosts": false,
     "reasoningDrops": false
-  }
+  },
+  "radiusIntroShown": true
 }

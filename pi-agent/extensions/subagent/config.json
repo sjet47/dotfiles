@@ -1,5 +1,4 @@
 {
-  "toolActivation": "eager",
   "disabledFeatures": [
     "agent-management",
     "watchdog",
